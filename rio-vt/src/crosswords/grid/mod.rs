@@ -312,7 +312,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
         // When rotating the entire region, just reset everything.
         if region.end - region.start <= positions {
             for i in (region.start.0..region.end.0).map(Line::from) {
-                self.raw[i].reset(&self.cursor.template);
+                self.raw[i].reset(&self.cursor.erase_template);
             }
 
             return;
@@ -341,7 +341,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
 
             // Ensure all new lines are fully cleared.
             for i in (0..positions).map(Line::from) {
-                self.raw[i].reset(&self.cursor.template);
+                self.raw[i].reset(&self.cursor.erase_template);
             }
 
             // Swap the fixed lines at the top back into position.
@@ -357,7 +357,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
 
             let range = region.start.0..(region.start + positions).0;
             for line in range.rev().map(Line::from) {
-                self.raw[line].reset(&self.cursor.template);
+                self.raw[line].reset(&self.cursor.erase_template);
             }
         }
 
@@ -387,7 +387,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
         // When rotating the entire region with fixed lines at the top, just reset everything.
         if region.end - region.start <= positions && region.start != 0 {
             for i in (region.start.0..region.end.0).map(Line::from) {
-                self.raw[i].reset(&self.cursor.template);
+                self.raw[i].reset(&self.cursor.erase_template);
             }
 
             return;
@@ -441,7 +441,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
 
         // Ensure all new lines are fully cleared.
         for i in (region.end.0 - positions as i32..region.end.0).map(Line::from) {
-            self.raw[i].reset(&self.cursor.template);
+            self.raw[i].reset(&self.cursor.erase_template);
         }
 
         // Mark every row in the region dirty. Reset rows above already
@@ -473,7 +473,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
 
         // Reset rotated lines.
         for line in (0..(self.lines - positions)).map(Line::from) {
-            self.raw[line].reset(&self.cursor.template);
+            self.raw[line].reset(&self.cursor.erase_template);
         }
     }
 
@@ -488,7 +488,7 @@ impl<T: GridSquare + Default + PartialEq + Clone> Grid<T> {
         // Reset all visible lines.
         let range = self.topmost_line().0..(self.screen_lines() as i32);
         for line in range.map(Line::from) {
-            self.raw[line].reset(&self.cursor.template);
+            self.raw[line].reset(&self.cursor.erase_template);
         }
     }
 }
@@ -515,7 +515,7 @@ impl<T> Grid<T> {
         debug_assert!(end <= self.screen_lines() as i32);
 
         for line in (start.0..end.0).map(Line::from) {
-            self.raw[line].reset(&self.cursor.template);
+            self.raw[line].reset(&self.cursor.erase_template);
         }
     }
 
@@ -685,6 +685,8 @@ impl Grid<Square> {
         }
         mark(&self.cursor.template);
         mark(&self.saved_cursor.template);
+        mark(&self.cursor.erase_template);
+        mark(&self.saved_cursor.erase_template);
         live
     }
 
@@ -780,6 +782,7 @@ impl Grid<Square> {
         if self.cursor.style_dirty {
             let id = self.intern_style(self.cursor.pending_style);
             self.cursor.template.set_style_id(id);
+            self.cursor.erase_template = self.blank_with_bg(self.cursor.pending_style.bg);
             self.cursor.style_dirty = false;
         }
     }
